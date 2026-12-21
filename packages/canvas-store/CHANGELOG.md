@@ -1,5 +1,11 @@
 # @woven-ecs/canvas-store
 
+## 3.0.1
+
+### Patch Changes
+
+- 5ae4e45: Apply component and singleton migrations to initialState snapshots when persistence is disabled.
+
 ## 3.0.0
 
 ### Major Changes
