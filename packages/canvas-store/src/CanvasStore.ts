@@ -7,6 +7,7 @@ import { WebsocketAdapter, type WebsocketAdapterOptions } from './adapters/Webso
 import type { AnyCanvasComponentDef } from './CanvasComponentDef'
 import type { AnyCanvasSingletonDef } from './CanvasSingletonDef'
 import { Origin } from './constants'
+import { migratePatch } from './migrations'
 import type { ComponentData, Mutation } from './types'
 
 export interface CanvasStoreInitOptions {
@@ -51,7 +52,7 @@ export interface CanvasStoreOptions {
   /** Pass `true` to enable with defaults, or an object to customize options */
   history?: HistoryOptions | true
   websocket?: WebsocketOptions
-  /** Initial state snapshot to load on the first sync. */
+  /** Snapshot to migrate during initialization and apply on first sync if no persisted state exists. */
   initialState?: Record<string, ComponentData>
 }
 
@@ -115,8 +116,10 @@ export class CanvasStore {
       })
       this.adapters.push(this.persistenceAdapter)
     } else if (this.options.initialState) {
-      // No persistence — queue initial state for the first sync() call
-      this.pendingInitialState = this.options.initialState
+      // PersistenceAdapter migrates its chosen snapshot. Without it, upgrade
+      // the seed here so every adapter sees the same data on first sync.
+      const byName = new Map([...components, ...singletons].map((def) => [def.name, def] as const))
+      this.pendingInitialState = migratePatch(this.options.initialState, byName)
     }
 
     if (this.options.history) {

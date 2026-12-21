@@ -79,6 +79,46 @@ describe('CanvasStore', () => {
       expect(state['entity-2/Position']).toMatchObject({ x: 30, y: 40 })
     })
 
+    it('migrates snapshot components and singletons once without persistence', async () => {
+      const Label = defineCanvasComponent(
+        {
+          name: 'Label',
+          sync: 'document',
+          migrations: [{ name: 'size', upgrade: (data) => ({ size: data.fontSize }) }],
+        },
+        { size: field.uint8().default(12) },
+      )
+      const Settings = defineCanvasSingleton(
+        {
+          name: 'Settings',
+          sync: 'document',
+          migrations: [{ name: 'lift', upgrade: (data) => ({ lift: 0, ...data }) }],
+        },
+        { lift: field.uint8().default(15) },
+      )
+      const world = new World([Synced, Label, Settings], { maxEntities: 100, maxEvents: 4096 })
+      const initialState = {
+        'a/Label': { _exists: true, fontSize: 20 },
+        'b/Label': { _exists: true, _version: 'size', size: 24 },
+        'SINGLETON/Settings': { _exists: true },
+      }
+      store = new CanvasStore({ initialState })
+      await store.initialize({ components: [Label], singletons: [Settings] })
+      expect(store.getState()).toEqual({})
+
+      executeSync(world, store)
+      expect(store.getState()['a/Label']).toEqual({ _exists: true, _version: 'size', size: 20 })
+      expect(store.getState()['b/Label']).toEqual(initialState['b/Label'])
+      expect(store.getState()['SINGLETON/Settings']).toEqual({ _exists: true, _version: 'lift', lift: 0 })
+      expect(initialState['a/Label']).toEqual({ _exists: true, fontSize: 20 })
+      world.execute((ctx: Context) => {
+        expect(Settings.read(ctx).lift).toBe(0)
+        Settings.write(ctx).lift = 30
+      })
+      executeSync(world, store)
+      expect(store.getState()['SINGLETON/Settings'].lift).toBe(30)
+    })
+
     it('applies initialState only once', async () => {
       const { world } = setup()
       store = new CanvasStore({

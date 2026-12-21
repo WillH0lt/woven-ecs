@@ -39,10 +39,9 @@ class MockWebSocket {
 
 describe('readPersistedDocument', () => {
   it('returns the persisted state as a patch', async () => {
-    const store = await openStore('doc-with-content', 'state')
+    const store = await openStore('doc-with-content', 'state', { flushIntervalMs: 0 })
     store.put('block-1/block', { _exists: true, tag: 'image' })
     store.put('SINGLETON/book', { _exists: true, pageSize: [100, 200] })
-    await store.flush()
     store.close()
 
     const doc = await readPersistedDocument('doc-with-content')

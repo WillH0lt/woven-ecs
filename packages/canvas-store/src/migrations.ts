@@ -1,5 +1,3 @@
-import type { AnyCanvasComponentDef } from './CanvasComponentDef'
-import type { AnyCanvasSingletonDef } from './CanvasSingletonDef'
 import type { ComponentData, Patch } from './types'
 
 /**
@@ -76,7 +74,7 @@ export function validateMigrations(migrations: readonly ComponentMigration[]): v
  */
 export function migratePatch(
   patch: Patch,
-  componentsByName: ReadonlyMap<string, AnyCanvasComponentDef | AnyCanvasSingletonDef>,
+  componentsByName: ReadonlyMap<string, { readonly migrations: readonly ComponentMigration[] }>,
 ): Patch {
   let result: Patch | null = null
 
